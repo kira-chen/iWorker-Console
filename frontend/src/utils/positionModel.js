@@ -567,7 +567,7 @@ export function expertUsageImpactText({ positionCount = 0, taskCount = 0 } = {})
  * - 【保存】：数组非空不阻断，仅在页面顶部提示条列出（md §9.1 末段）。
  *
  * 入参同 computePublishCheck 的 detail（store.checkInput）。
- * 每项附 tab 字段，供调用方按 md「自动定位到第一个缺失项所在页签」跳转。
+ * 每项附 tab 字段，供调用方按 md「自动定位到第一个缺失项所在页签」跳转；tab 为 null（技能）的不参与定位。
  */
 export const COMPLETENESS_ITEMS = [
   { key: 'name', label: '岗位名称', tab: 'persona' },
@@ -577,7 +577,8 @@ export const COMPLETENESS_ITEMS = [
   { key: 'exampleQuestions', label: '3 条示例问题', tab: 'persona' },
   { key: 'positionSop', label: '岗位 SOP', tab: 'persona' },
   { key: 'intakeSchema', label: '采集字段', tab: 'intake' },
-  { key: 'skills', label: '技能', tab: 'skills' },
+  // 技能项不带 tab：缺技能时只 toast 点名，不自动切页签（产品优化需求-202611 修改点 1 删去「定位到技能页签」）
+  { key: 'skills', label: '技能', tab: null },
   // tab 标识 `tasks` 照 md §1.3 L160（2026-09-12 审计 J8③；key 为完整性内部键不随之改）
   { key: 'sampleTasks', label: '自动化任务', tab: 'tasks' }
 ]
