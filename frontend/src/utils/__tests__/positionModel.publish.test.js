@@ -2,7 +2,7 @@
 // §9.2 发布前检查弹窗）：版本号校验 / 发布告警归一 / computePublishCheck / computeCompletenessMissing / skillsRefOk。条目原样迁移，断言不改。
 // 2026-09-21 负责人拍板：领用页文案必填（至少 1 条）、岗位图标必填、采集字段必填（至少 1 个），阻断项由六项扩为九项，夹具与断言随之补齐。
 // 2026-11-12 产品优化需求-202611 修改点 1（R1）：取消 Agent，岗位直接引用技能。阻断项第 8 条由「Agent 与技能：至少配置 1 个 Agent，
-// 且该 Agent 至少引用 1 个技能」改为「技能：至少引用 1 个技能」，校验失败定位到「技能」页签；发布前检查弹窗「Agent 与技能：存在 X 个
+// 且该 Agent 至少引用 1 个技能」改为「技能：至少引用 1 个技能」，校验失败不再定位到「技能」页签（该句已删）；发布前检查弹窗「Agent 与技能：存在 X 个
 // 工具未验证」改为「技能：存在 X 个工具未验证」。夹具 agents[].skills[] 改为 skills[]；「多 Agent 有一个带技能即通过」随 Agent 取消删除。
 import { describe, it, expect } from 'vitest'
 import {
@@ -215,10 +215,10 @@ describe('computeCompletenessMissing（md §9.1 九项完整性校验 · 保存�
   it('九项齐备 → 空数组', () => {
     expect(computeCompletenessMissing(FULL)).toEqual([])
   })
-  it('全空 → 九项按 md 列举顺序全部返回，且各带所在页签（第 8 项「技能」定位到「技能」页签 skills，产品优化需求-202611 修改点 1）', () => {
+  it('全空 → 九项按 md 列举顺序全部返回，且各带所在页签（第 8 项「技能」不带页签 tab=null，产品优化需求-202611 修改点 1）', () => {
     const miss = computeCompletenessMissing({})
     expect(miss.map((i) => i.label)).toEqual(['岗位名称', '岗位图标', '岗位描述', '领用页文案', '3 条示例问题', '岗位 SOP', '采集字段', '技能', '自动化任务'])
-    expect(miss.map((i) => i.tab)).toEqual(['persona', 'persona', 'persona', 'persona', 'persona', 'persona', 'intake', 'skills', 'tasks'])
+    expect(miss.map((i) => i.tab)).toEqual(['persona', 'persona', 'persona', 'persona', 'persona', 'persona', 'intake', null, 'tasks'])
   })
   it('逐项缺失只报该项', () => {
     expect(computeCompletenessMissing({ ...FULL, name: '  ' }).map((i) => i.key)).toEqual(['name'])

@@ -462,7 +462,8 @@ async function openPublish() {
   // 自动化任务（≥1 条）。任一缺失 → toast「请先填写：X、Y」+ 自动定位到第一个缺失项所在页签。
   const missingItems = completenessMissing.value
   if (missingItems.length) {
-    activeTab.value = missingItems[0].tab
+    const firstWithTab = missingItems.find((i) => i.tab)
+    if (firstWithTab) activeTab.value = firstWithTab.tab
     eqShowErrors.value = missingItems.some((i) => i.key === 'exampleQuestions')
     showCompletenessBanner.value = true
     ElMessage.warning(`请先填写：${missingItems.map((i) => i.label).join('、')}`)
@@ -556,7 +557,7 @@ function backToList() {
         <span class="pd-cb-text">
           已保存，但以下内容尚未完成，发布前需补齐：
           <template v-for="(item, i) in completenessMissing" :key="item.key">
-            <span class="pd-cb-item" @click="activeTab = item.tab">{{ item.label }}</span><span v-if="i < completenessMissing.length - 1">、</span>
+            <span class="pd-cb-item" :class="{ 'pd-cb-item-static': !item.tab }" @click="item.tab && (activeTab = item.tab)">{{ item.label }}</span><span v-if="i < completenessMissing.length - 1">、</span>
           </template>
         </span>
         <span class="pd-cb-close" title="关闭提示" @click="showCompletenessBanner = false">×</span>
@@ -897,6 +898,14 @@ function backToList() {
 }
 .pd-cb-item:hover {
   opacity: 0.75;
+}
+/* 无所在页签的项（技能）不可跳转：去掉手型与下划线 */
+.pd-cb-item-static {
+  cursor: default;
+  text-decoration: none;
+}
+.pd-cb-item-static:hover {
+  opacity: 1;
 }
 .pd-cb-close {
   flex: 0 0 auto;

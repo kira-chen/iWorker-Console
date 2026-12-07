@@ -8,7 +8,7 @@ import { createApp, h, nextTick, computed, provide, inject } from 'vue'
  * 决策要点：①人格页面的必填字段必须要填；②技能必须要有；③自动化任务至少要有 1 个；『保存』和『提交发布』时都做完整性校验。
  * 二轮补充确认走 B 方案 —— 保存时只提示不拦，提交发布时才硬拦。
  * ②原为「Agent 与技能必须要有」，产品优化需求-202611 修改点 1（R1）取消 Agent 后改为第 8 项「技能：至少引用 1 个技能」，
- * 校验失败定位到「技能」页签；夹具按岗位直接引用技能（store.skills）组织，不再有 agents[]。
+ * 校验失败不再定位到「技能」页签（停留原页签）；夹具按岗位直接引用技能（store.skills）组织，不再有 agents[]。
  *
  * 本组钉三件事：
  *  ① 【发布岗位】九项任一缺失 → 不开发布弹窗、toast「请先填写：…」、自动切到第一个缺失项所在页签；
@@ -282,13 +282,13 @@ describe('A1 · 【发布岗位】按 md §9.1 九项硬阻断', () => {
     expect(activeTab()).toBe('intake')
   })
 
-  it('第 8 项：岗位未引用技能 → 阻断、不开弹窗、toast「请先填写：技能」、定位「技能」页签（产品优化需求-202611 修改点 1）', async () => {
+  it('第 8 项：岗位未引用技能 → 阻断、不开弹窗、toast「请先填写：技能」、不切页签（产品优化需求-202611 修改点 1）', async () => {
     store.skills = []
     await mount()
     await clickTop('发布岗位')
     expect(container.querySelector('.publish-check-dialog')).toBeNull()
     expect(lastWarn()).toBe('请先填写：技能')
-    expect(activeTabLabel()).toBe('技能')
+    expect(activeTab()).toBe('persona') // 停留在默认页签，不跳「技能」
   })
 
   it('第 9 项：自动化任务 0 条 → 阻断并定位「自动化任务」页签', async () => {
@@ -328,14 +328,18 @@ describe('A1 · 【保存】执行同一套校验但不阻断（md §9.1 末段�
     expect(b.textContent).not.toContain('岗位名称')
   })
 
-  it('提示条条目可点跳到该项所在页签；× 可关闭', async () => {
+  it('提示条条目可点跳到该项所在页签（技能项无页签，点了不跳）；× 可关闭', async () => {
     store.skills = []
+    store.basic.name = ''
     await mount()
     await clickTop('保存')
-    const item = banner().querySelector('.pd-cb-item')
-    expect(item.textContent).toBe('技能')
-    item.click(); await flush()
-    expect(activeTabLabel()).toBe('技能')
+    const items = [...banner().querySelectorAll('.pd-cb-item')]
+    const skill = items.find((i) => i.textContent === '技能')
+    expect(skill.classList.contains('pd-cb-item-static')).toBe(true)
+    skill.click(); await flush()
+    expect(activeTab()).toBe('persona')
+    items.find((i) => i.textContent === '岗位名称').click(); await flush()
+    expect(activeTab()).toBe('persona')
     banner().querySelector('.pd-cb-close').click(); await flush()
     expect(banner()).toBeNull()
   })
