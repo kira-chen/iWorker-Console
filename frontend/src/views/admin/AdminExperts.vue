@@ -473,7 +473,7 @@ async function confirmStop({ forceRevoke, reason }) {
           <el-table-column label="分类" :width="COL.TAG" align="center" class-name="col-nowrap" label-class-name="col-nowrap">
             <template #default="{ row }">
               <span v-if="row.category">{{ row.category }}</span>
-              <span v-else class="cell-na">—</span>
+              <span v-else class="cell-na">未分类</span>
             </template>
           </el-table-column>
           <!-- 技能数：当前引用的技能数量（2026-11-10 起含岗位私有 / 市场 / 通用三类；待办 yuepu#25 补列），列序照 md：分类 → 技能数 → 引用情况 -->

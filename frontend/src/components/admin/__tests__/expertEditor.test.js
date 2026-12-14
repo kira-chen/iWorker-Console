@@ -897,6 +897,22 @@ describe('ExpertEditor — 技能引用按专家类型（2026-11-10）', () => {
 })
 
 describe('ExpertEditor — 编辑', () => {
+  it('原分类已从字典删除时，必须重新选择分类才可保存', async () => {
+    getExpert.mockResolvedValueOnce({ ...DETAIL, category: '已删除分类' })
+    await mount({ expertId: 201 })
+    expect(container.querySelector('select.el-select').value).toBe('')
+
+    btn('保存').click()
+    await flush()
+    expect(errTexts()).toContain('请选择专家分类')
+    expect(updateExpert).not.toHaveBeenCalled()
+
+    await selectCategory('通用')
+    btn('保存').click()
+    await flush()
+    expect(updateExpert).toHaveBeenCalledWith(201, expect.objectContaining({ category: '通用' }))
+  })
+
   it('挂载拉详情回填（含分类/示例问题/技能勾选）；footer =【取消】【发布】【保存】', async () => {
     await mount({ expertId: 201 })
     expect(getExpert).toHaveBeenCalledWith(201)

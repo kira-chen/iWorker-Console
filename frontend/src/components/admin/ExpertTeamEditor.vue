@@ -610,7 +610,7 @@ const metaItems = computed(() => {
                       <span v-else>{{ x.avatar || '☆' }}</span>
                     </span>
                     <strong>{{ x.name }}</strong>
-                    <span class="et-cand-cat">{{ x.category }}</span>
+                    <span class="et-cand-cat">{{ x.category || '未分类' }}</span>
                   </span>
                   <small>{{ x.intro || '暂无简介' }}</small>
                 </span>
@@ -635,7 +635,7 @@ const metaItems = computed(() => {
               <div class="et-row-main">
                 <div class="et-row-name">
                   <strong>{{ infoOf(m.expertId).name }}</strong>
-                  <span class="et-cand-cat">{{ infoOf(m.expertId).category }}</span>
+                  <span class="et-cand-cat">{{ infoOf(m.expertId).category || '未分类' }}</span>
                   <span v-if="String(form.leaderId) === String(m.expertId)" class="et-leader-badge">主理人</span>
                   <span v-if="infoOf(m.expertId).unavailable" class="et-warn-tag">{{ infoOf(m.expertId).unavailable }}</span>
                 </div>

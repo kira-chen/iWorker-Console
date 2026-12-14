@@ -26,6 +26,7 @@
 import { ApiError } from './request'
 import { BIZ_QUESTION_MAX } from '@/utils/defValidate'
 import { attachPersist } from './mockPersist'
+import { getFieldOptionNames } from './fieldDictMock'
 // 2026-09-09 收编：本地 nowIso（带 +08:00 本地 ISO）复制品改引 utils/datetime 单一真相
 import { nowIsoLocal as nowIso } from '@/utils/datetime'
 import { nextSnapshotKey, archiveSnapshot, findSnapshot } from './reviewSnapshotArchive'
@@ -311,6 +312,28 @@ function assertSkillIdsInCandidates(skillIds, expertType, keep = []) {
 /** 所属岗位 id 列表归一：非数组当空、去掉空值、去重（多选下拉理论上不会重复，兜底防脏数据）。 */
 const normPositionIds = (ids) => (Array.isArray(ids) ? [...new Set(ids.filter((id) => id != null))] : [])
 
+function currentExpertCategory(category) {
+  return getFieldOptionNames('expertCategory').includes(category) ? category : ''
+}
+
+function requireExpertCategory(value) {
+  const category = currentExpertCategory(String(value ?? '').trim())
+  if (!category) throw err('请选择专家分类', 'category')
+  return category
+}
+
+// 字典保存时解除分类引用，之后新增同名选项也不会自动恢复旧引用。
+export function clearRemovedExpertCategories(retained) {
+  let changed = false
+  for (const expert of experts) {
+    if (expert.category && !retained.has(expert.category)) {
+      expert.category = ''
+      changed = true
+    }
+  }
+  if (changed) persist()
+}
+
 /** 出参行（浅拷贝防组件误改内存种子） */
 function toRow(e) {
   return {
@@ -325,7 +348,7 @@ function toRow(e) {
     type: e.type || EXPERT_TYPE.PLATFORM,
     positionIds: e.type === EXPERT_TYPE.POSITION ? normPositionIds(e.positionIds) : [],
     positionCount: e.type === EXPERT_TYPE.POSITION ? normPositionIds(e.positionIds).length : 0,
-    category: e.category,
+    category: currentExpertCategory(e.category),
     skillIds: [...e.skillIds],
     skillCount: e.skillIds.length,
     status: e.status,
@@ -367,13 +390,15 @@ export async function listExperts(params = {}) {
   const category = String(params.category || '')
   const status = String(params.status || '')
   const sort = params.sort === 'asc' ? 'asc' : 'desc'
-  let list = experts.filter(
-    (e) =>
-      (!kw || [e.name, e.intro, e.category].some((v) => String(v || '').toLowerCase().includes(kw))) &&
-      (!type || (e.type || EXPERT_TYPE.PLATFORM) === type) &&
-      (!category || e.category === category) &&
-      (!status || viewLabelOf(e) === status)
-  )
+  let list = experts.filter((e) => {
+    const currentCategory = currentExpertCategory(e.category)
+    return (
+        (!kw || [e.name, e.intro, currentCategory || '未分类'].some((v) => String(v || '').toLowerCase().includes(kw))) &&
+        (!type || (e.type || EXPERT_TYPE.PLATFORM) === type) &&
+        (!category || currentCategory === category) &&
+        (!status || viewLabelOf(e) === status)
+    )
+  })
   list = [...list].sort((a, b) =>
     sort === 'desc'
       ? String(b.updatedAt).localeCompare(String(a.updatedAt))
@@ -407,6 +432,7 @@ export async function createExpert(payload = {}) {
   if (!Object.values(EXPERT_TYPE).includes(type)) throw err('请选择专家类型', 'type')
   if (payload.exampleQuestions !== undefined) assertExpertQuestions(payload.exampleQuestions)
   if (Array.isArray(payload.skillIds)) assertSkillIdsInCandidates(payload.skillIds, type)
+  const category = payload.category === undefined ? '' : requireExpertCategory(payload.category)
   const now = nowIso()
   const e = {
     id: expertSeq++,
@@ -416,7 +442,7 @@ export async function createExpert(payload = {}) {
     intro: String(payload.intro || '').trim(),
     avatar: String(payload.avatar || '').trim(),
     backgroundColor: safeBackground(payload.backgroundColor),
-    category: String(payload.category || '').trim(),
+    category,
     roleDesc: String(payload.roleDesc || ''),
     exampleQuestions: normQuestions(payload.exampleQuestions),
     skillIds: Array.isArray(payload.skillIds) ? [...payload.skillIds] : [],
@@ -441,6 +467,7 @@ export async function updateExpert(id, payload = {}) {
   const e = findExpert(id)
   if (!e) throw err('专家不存在', null, 404)
   if (e.pendingAction) throw err('审核中，专家已锁定不可修改', null, 409)
+  const category = payload.category === undefined ? e.category : requireExpertCategory(payload.category)
   if (payload.exampleQuestions !== undefined) assertExpertQuestions(payload.exampleQuestions)
   if (Array.isArray(payload.skillIds)) assertSkillIdsInCandidates(payload.skillIds, e.type, e.skillIds)
   if (payload.name !== undefined) {
@@ -462,7 +489,7 @@ export async function updateExpert(id, payload = {}) {
   if (payload.intro !== undefined) e.intro = String(payload.intro || '').trim()
   if (payload.avatar !== undefined) e.avatar = String(payload.avatar || '').trim()
   if (payload.backgroundColor !== undefined) e.backgroundColor = safeBackground(payload.backgroundColor)
-  if (payload.category !== undefined) e.category = String(payload.category || '').trim()
+  e.category = category
   if (payload.roleDesc !== undefined) e.roleDesc = String(payload.roleDesc || '')
   if (payload.exampleQuestions !== undefined) e.exampleQuestions = normQuestions(payload.exampleQuestions)
   if (payload.skillIds !== undefined) {

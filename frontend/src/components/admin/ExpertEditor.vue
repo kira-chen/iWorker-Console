@@ -104,8 +104,8 @@ const loadError = ref('')
 const saving = ref(false)
 const detail = ref(null)
 
-// 专家分类选项：同源字段字典，不本组件硬编码
-const CATEGORY_OPTIONS = getFieldOptionNames('expertCategory')
+// 每次打开抽屉时重新读取字典选项。
+const categoryOptions = ref([])
 
 /* ==================== 所属岗位（只读，产品优化需求-202611 R13） ====================
  * 绑定关系改由岗位侧「专家与专家团」页签引用维护，这里只把引用本专家的岗位（form.positionIds）解析成岗位名展示。
@@ -157,7 +157,8 @@ function clearErrors() {
 
 function resetForm(d) {
   form.name = d?.name || ''
-  form.category = d?.category || ''
+  const category = d?.category || ''
+  form.category = props.snapshotDetail || categoryOptions.value.includes(category) ? category : ''
   form.type = d?.type || ''
   form.positionIds = Array.isArray(d?.positionIds) ? [...d.positionIds] : []
   form.avatar = d?.avatar || ''
@@ -448,7 +449,7 @@ function validate() {
     errors.name = '请填写专家名'
     ok = false
   }
-  if (!String(form.category || '').trim()) {
+  if (!getFieldOptionNames('expertCategory').includes(form.category)) {
     errors.category = '请选择专家分类'
     ok = false
   }
@@ -595,6 +596,7 @@ watch(
   () => [props.visible, props.expertId],
   ([open]) => {
     if (open) {
+      categoryOptions.value = getFieldOptionNames('expertCategory')
       load()
     } else {
       skillKeyword.value = ''
@@ -686,12 +688,12 @@ const metaItems = computed(() => {
             <el-form-item label="分类" required :error="errors.category" class="ee-full">
               <el-select
                 v-model="form.category"
-                placeholder="请选择分类"
+                :placeholder="disabled ? '未分类' : '请选择分类'"
                 class="ee-category"
                 :disabled="disabled"
                 @change="errors.category = ''"
               >
-                <el-option v-for="c in CATEGORY_OPTIONS" :key="c" :label="c" :value="c" />
+                <el-option v-for="c in categoryOptions" :key="c" :label="c" :value="c" />
               </el-select>
             </el-form-item>
             <!-- 所属岗位（只读，产品优化需求-202611 R13）：标签展示引用本专家的岗位名，不能在这里增减；
