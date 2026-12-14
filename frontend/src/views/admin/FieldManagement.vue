@@ -126,7 +126,7 @@ async function removeOption(idx) {
   const impact =
     dialogField.value?.key === 'skillCategory'
       ? '删除后，已使用该分类的技能将显示为未分类。'
-      : '删除后，已有记录中的该值不会被自动替换。'
+      : '删除后，已使用该分类的专家将显示为未分类。'
   try {
     await ElMessageBox.confirm(`确认删除"${name}"？${impact}`, '删除选项', {
       type: 'warning',

@@ -26,7 +26,6 @@ const store = {
 }
 
 // 各字段的系统保留选项（R11-1 暂按「保留项」）：字段 key → 选项名。不在表里的字段没有保留项。
-// 删除别的分类后存量数据怎么显示不变（R11-2 暂按「不变」）：技能显示「未分类」、专家保留原文本，不自动归入「其他」。
 const RESERVED_OPTION = { skillCategory: '其他', expertCategory: '其他' }
 
 const copyList = (fieldKey, list) =>
@@ -73,8 +72,7 @@ export async function listFieldDict() {
  */
 export async function saveFieldOptions(fieldKey, names) {
   await delay()
-  const old = store[fieldKey]
-  if (!old) throw new ApiError({ code: 40400, message: '字段不存在' })
+  if (!Object.hasOwn(store, fieldKey)) throw new ApiError({ code: 40400, message: '字段不存在' })
   const clean = (Array.isArray(names) ? names : []).map((n) => String(n ?? '').trim())
   if (clean.some((n) => !n)) throw new ApiError({ code: 40001, message: '选项值不能为空' })
   if (new Set(clean).size !== clean.length) throw new ApiError({ code: 40002, message: '选项值不能重复' })
@@ -83,7 +81,12 @@ export async function saveFieldOptions(fieldKey, names) {
     throw new ApiError({ code: 40003, message: `「${reserved}」为系统保留选项，不可删除或改名` })
   }
   const ordered = reserved ? [...clean.filter((n) => n !== reserved), reserved] : clean
-  const byName = new Map(old.map((o) => [o.name, o.id]))
+  if (fieldKey === 'expertCategory') {
+    const { clearRemovedExpertCategories } = await import('./domainExpertMock')
+    const retained = new Set(store[fieldKey].filter((option) => clean.includes(option.name)).map((option) => option.name))
+    clearRemovedExpertCategories(retained)
+  }
+  const byName = new Map(store[fieldKey].map((o) => [o.name, o.id]))
   store[fieldKey] = ordered.map((n) => ({ id: byName.get(n) ?? seq++, name: n }))
   persist()
   return copyList(fieldKey, store[fieldKey])

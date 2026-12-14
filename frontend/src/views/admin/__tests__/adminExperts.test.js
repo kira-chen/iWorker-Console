@@ -246,6 +246,12 @@ describe('AdminExperts（2026-09-01 PRD 对齐）', () => {
     expect(rows[2].textContent).not.toContain('v1.2.0')
   })
 
+  it('没有分类的专家在分类列显示未分类', async () => {
+    listExperts.mockResolvedValueOnce({ list: [{ ...EXPERTS[0], category: '' }], total: 1 })
+    await mount()
+    expect(rowEls()[0].querySelector('[data-label="分类"]').textContent.trim()).toBe('未分类')
+  })
+
   // 引用情况列（2026-10-20 浦月定）：只展示岗位引用——岗位私有「N个岗位引用」/「暂无引用」，
   // 市场专家与通用专家一律「—」（市场专家原「N个技能」与「技能数」列重复，撤掉）
   it('引用情况列：岗位私有「N个岗位引用」/「暂无引用」，市场专家与通用专家「—」', async () => {

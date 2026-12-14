@@ -549,6 +549,25 @@ describe('domainExpertMock · 持久化读回（mockPersist v10；key iworker-de
     expect((await fresh.getExpert(created.id)).name).toBe('读回验证专家')
   })
 
+  it('删除专家分类后解除存量引用，刷新并新增同名分类也不会恢复旧引用', async () => {
+    const dictionary = await import('@/api/fieldDictMock')
+    const experts = await import('@/api/domainExpertMock')
+    const options = dictionary.getFieldOptionNames('expertCategory')
+    await dictionary.saveFieldOptions('expertCategory', options.filter((name) => name !== '法律'))
+    expect((await experts.getExpert(203)).category).toBe('')
+    expect((await experts.listExperts({ keyword: '未分类' })).list.map(({ id }) => id)).toEqual([203])
+    expect((await experts.listExperts({ category: '法律' })).total).toBe(0)
+    expect((await experts.getExpert(201)).category).toBe('投资')
+    await expect(experts.updateExpert(203, { category: '法律' })).rejects.toMatchObject({ field: 'category' })
+
+    vi.resetModules()
+    const freshDictionary = await import('@/api/fieldDictMock')
+    const freshExperts = await import('@/api/domainExpertMock')
+    await freshDictionary.saveFieldOptions('expertCategory', options)
+    expect((await freshExperts.getExpert(203)).category).toBe('')
+    expect((await freshExperts.updateExpert(203, { category: '法律' })).category).toBe('法律')
+  })
+
   it('存量版本号 ≠ 当前版本的快照 → 丢弃回种子（201 在、伪造行不在），旧 key 被清掉', async () => {
     globalThis.localStorage.setItem(
       KEY,
